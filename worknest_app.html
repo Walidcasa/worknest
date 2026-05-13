@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkNest — Full System Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        .font-outfit { font-family: 'Outfit', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-[#F1F5F9] text-[#1E293B]" x-data="app()" x-init="init()">
+
+    <!-- LANDING & AUTH VIEWS (REMAIN THE SAME) -->
+    <template x-if="!isLoggedIn && currentView === 'landing'">
+        <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-slate-100">
+            <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+                <div class="flex items-center gap-2 cursor-pointer" @click="currentView = 'landing'">
+                    <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+                        <i data-lucide="bot" class="w-6 h-6"></i>
+                    </div>
+                    <span class="text-2xl font-bold font-outfit">WorkNest</span>
+                </div>
+                <div class="flex gap-4">
+                    <button @click="currentView = 'login'" class="text-sm font-bold text-slate-600">Login</button>
+                    <button @click="currentView = 'register'" class="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold shadow-lg shadow-indigo-200">Start Trial</button>
+                </div>
+            </div>
+        </nav>
+    </template>
+
+    <div x-show="currentView === 'landing' && !isLoggedIn" x-cloak class="pt-40 pb-20 text-center px-6">
+        <h1 class="text-6xl md:text-8xl font-black font-outfit leading-tight mb-8">
+            The AI Brain for<br><span class="text-indigo-600">Your Business.</span>
+        </h1>
+        <p class="text-xl text-slate-500 max-w-2xl mx-auto mb-12">One dashboard to rule them all. Finances, Team, Projects, and AI Advisor in a single app.</p>
+        <button @click="currentView = 'register'" class="bg-indigo-600 text-white px-12 py-5 rounded-2xl text-xl font-black shadow-2xl shadow-indigo-200 hover:-translate-y-1 transition-all">Launch Demo App</button>
+    </div>
+
+    <!-- AUTH FORMS (REMAIN THE SAME BUT CLEANER) -->
+    <div x-show="(currentView === 'login' || currentView === 'register') && !isLoggedIn" x-cloak class="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+        <div class="w-full max-w-md bg-white p-10 rounded-[2.5rem] shadow-2xl border border-slate-100">
+            <h2 class="text-3xl font-black font-outfit mb-2" x-text="currentView === 'login' ? 'Welcome Back' : 'Create Account'"></h2>
+            <p class="text-slate-400 mb-8" x-text="currentView === 'login' ? 'Access your WorkNest dashboard' : 'Start your 7-day full access trial'"></p>
+            <form @submit.prevent="currentView === 'login' ? login() : register()" class="space-y-4">
+                <template x-if="currentView === 'register'">
+                    <div><label class="block text-xs font-black text-slate-400 uppercase mb-2">Full Name</label><input type="text" x-model="authForm.name" class="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500/20"></div>
+                </template>
+                <div><label class="block text-xs font-black text-slate-400 uppercase mb-2">Email</label><input type="email" x-model="authForm.email" class="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none"></div>
+                <div><label class="block text-xs font-black text-slate-400 uppercase mb-2">Password</label><input type="password" x-model="authForm.password" class="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none"></div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-black text-lg shadow-xl shadow-indigo-100 mt-6">Continue</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FULL DASHBOARD SYSTEM -->
+    <div x-show="isLoggedIn" x-cloak class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'" class="fixed lg:static inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-100 p-6 transition-transform duration-300">
+            <div class="flex items-center gap-2 mb-10">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg"><i data-lucide="bot" class="w-6 h-6"></i></div>
+                <span class="text-2xl font-black font-outfit text-slate-800">WorkNest</span>
+            </div>
+            <nav class="space-y-1">
+                <template x-for="item in menuItems">
+                    <button @click="activeModule = item.id" :class="activeModule === item.id ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-100' : 'text-slate-400 hover:bg-slate-50'" class="w-full flex items-center gap-3 p-4 rounded-2xl font-bold transition-all text-sm">
+                        <i :data-lucide="item.icon" class="w-5 h-5"></i>
+                        <span x-text="item.name"></span>
+                    </button>
+                </template>
+            </nav>
+            <div class="absolute bottom-10 left-6 right-6">
+                <button @click="logout()" class="w-full flex items-center gap-3 p-4 text-rose-500 font-bold"><i data-lucide="log-out" class="w-5 h-5"></i> Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Body -->
+        <div class="flex-1 overflow-y-auto">
+            <header class="h-20 bg-white/80 backdrop-blur-md border-b border-slate-100 px-8 flex items-center justify-between sticky top-0 z-40">
+                <h2 class="text-xl font-black font-outfit text-slate-800" x-text="menuItems.find(m => m.id === activeModule)?.name"></h2>
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-sm font-black text-slate-800" x-text="user.name"></p>
+                        <p class="text-[10px] font-bold text-indigo-500 uppercase">Pro Plan</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-black" x-text="user.name[0]"></div>
+                </div>
+            </header>
+
+            <main class="p-8 max-w-7xl mx-auto space-y-8">
+
+                <!-- OVERVIEW -->
+                <div x-show="activeModule === 'overview'" class="space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="glass-card p-6 border-b-4 border-b-indigo-500">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue</p>
+                            <h3 class="text-3xl font-black font-outfit mt-1">$42.5K</h3>
+                        </div>
+                        <div class="glass-card p-6 border-b-4 border-b-rose-500">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Expenses</p>
+                            <h3 class="text-3xl font-black font-outfit mt-1">$12.8K</h3>
+                        </div>
+                        <div class="glass-card p-6 border-b-4 border-b-emerald-500">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Staff</p>
+                            <h3 class="text-3xl font-black font-outfit mt-1">12</h3>
+                        </div>
+                        <div class="glass-card p-6 border-b-4 border-b-amber-500">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Projects</p>
+                            <h3 class="text-3xl font-black font-outfit mt-1">8</h3>
+                        </div>
+                    </div>
+                    <div class="glass-card p-8 bg-indigo-600 text-white border-none shadow-2xl shadow-indigo-200">
+                        <div class="flex items-center gap-3 mb-4">
+                            <i data-lucide="sparkles" class="w-6 h-6"></i>
+                            <h4 class="font-black font-outfit text-xl uppercase tracking-widest">AI Intelligence</h4>
+                        </div>
+                        <p class="text-lg font-bold leading-relaxed opacity-90 italic">"Your profit margin is exceptional this month. However, 2 projects are behind schedule. I recommend re-assigning Alice to the Mobile App project immediately."</p>
+                    </div>
+                </div>
+
+                <!-- FINANCES -->
+                <div x-show="activeModule === 'finances'" class="space-y-6">
+                    <div class="flex justify-between items-center"><h3 class="text-2xl font-black font-outfit">Transactions</h3><button class="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold">+ New Entry</button></div>
+                    <div class="glass-card overflow-hidden">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-[10px] font-black uppercase text-slate-400"><tr class="border-b border-slate-100"><th class="px-8 py-4">Description</th><th class="px-8 py-4">Category</th><th class="px-8 py-4 text-right">Amount</th></tr></thead>
+                            <tbody class="divide-y divide-slate-50">
+                                <template x-for="t in transactions">
+                                    <tr><td class="px-8 py-5 font-bold text-slate-700" x-text="t.desc"></td><td class="px-8 py-5 text-sm text-slate-400" x-text="t.cat"></td><td class="px-8 py-5 font-black text-right" :class="t.type === 'income' ? 'text-emerald-500' : 'text-rose-500'" x-text="(t.type === 'income' ? '+' : '-') + '$' + t.amount"></td></tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- EMPLOYEES -->
+                <div x-show="activeModule === 'employees'" class="space-y-6">
+                    <div class="flex justify-between items-center"><h3 class="text-2xl font-black font-outfit">Team Members</h3><button class="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold">+ Add Staff</button></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <template x-for="e in employees">
+                            <div class="glass-card p-6">
+                                <div class="flex items-center gap-4 mb-4">
+                                    <div class="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center font-black text-indigo-600" x-text="e.name[0]"></div>
+                                    <div><h4 class="font-black text-slate-800" x-text="e.name"></h4><p class="text-xs text-slate-400 font-bold uppercase" x-text="e.pos"></p></div>
+                                </div>
+                                <div class="flex justify-between border-t border-slate-50 pt-4">
+                                    <span class="text-sm font-bold text-slate-400">Salary: <span class="text-slate-800" x-text="'$' + e.salary"></span></span>
+                                    <span class="bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-black uppercase">Active</span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- PROJECTS (KANBAN) -->
+                <div x-show="activeModule === 'projects'" class="space-y-6">
+                    <div class="flex justify-between items-center"><h3 class="text-2xl font-black font-outfit">Active Projects</h3><button class="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold">+ New Project</button></div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <template x-for="col in ['TODO', 'IN_PROGRESS', 'DONE']">
+                            <div class="space-y-4">
+                                <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]" x-text="col"></h4>
+                                <div class="space-y-4 min-h-[400px]">
+                                    <template x-for="p in projects.filter(item => item.status === col)">
+                                        <div class="glass-card p-6 hover:border-indigo-200 transition-all cursor-pointer">
+                                            <h5 class="font-black text-slate-800 mb-4" x-text="p.title"></h5>
+                                            <div class="w-full bg-slate-100 h-1.5 rounded-full mb-2"><div class="bg-indigo-600 h-full rounded-full" :style="'width:' + p.progress + '%'"></div></div>
+                                            <div class="flex justify-between text-[10px] font-black text-slate-400 uppercase"><span>Progress</span><span x-text="p.progress + '%'"></span></div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- BILLING -->
+                <div x-show="activeModule === 'billing'" class="space-y-8">
+                    <h3 class="text-2xl font-black font-outfit text-center">Subscription Plans</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <template x-for="plan in plans">
+                            <div class="glass-card p-8 flex flex-col items-center text-center space-y-4" :class="plan.current ? 'border-2 border-indigo-600' : ''">
+                                <h4 class="text-xl font-black font-outfit uppercase tracking-widest" x-text="plan.name"></h4>
+                                <p class="text-4xl font-black font-outfit">$<span x-text="plan.price"></span><span class="text-sm text-slate-400">/mo</span></p>
+                                <ul class="space-y-2 py-6">
+                                    <template x-for="f in plan.features">
+                                        <li class="text-sm text-slate-500 font-medium" x-text="f"></li>
+                                    </template>
+                                </ul>
+                                <button class="w-full py-3 rounded-xl font-black text-sm uppercase" :class="plan.current ? 'bg-slate-100 text-slate-400 cursor-default' : 'bg-indigo-600 text-white'" x-text="plan.current ? 'Current Plan' : 'Select Plan'"></button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function app() {
+            return {
+                currentView: 'landing', isLoggedIn: false, activeModule: 'overview',
+                user: { name: 'Admin User', email: 'admin@worknest.io' },
+                authForm: { name: '', email: '', password: '' },
+                menuItems: [
+                    { id: 'overview', name: 'Overview', icon: 'layout-dashboard' },
+                    { id: 'finances', name: 'Finances', icon: 'wallet' },
+                    { id: 'inventory', name: 'Inventory', icon: 'package' },
+                    { id: 'employees', name: 'Employees', icon: 'users' },
+                    { id: 'clients', name: 'Clients', icon: 'briefcase' },
+                    { id: 'projects', name: 'Projects', icon: 'check-square' },
+                    { id: 'billing', name: 'Billing', icon: 'credit-card' }
+                ],
+                transactions: [
+                    { desc: 'Web Design', cat: 'Service', type: 'income', amount: 5000 },
+                    { desc: 'Office Rent', cat: 'Misc', type: 'expense', amount: 1200 },
+                    { desc: 'AWS Server', cat: 'Cloud', type: 'expense', amount: 300 }
+                ],
+                employees: [
+                    { name: 'Alice Johnson', pos: 'Lead Dev', salary: 4500 },
+                    { name: 'Bob Smith', pos: 'Designer', salary: 3800 },
+                    { name: 'Charlie Brown', pos: 'Marketing', salary: 4000 }
+                ],
+                projects: [
+                    { title: 'E-commerce App', status: 'IN_PROGRESS', progress: 65 },
+                    { title: 'Brand Identity', status: 'TODO', progress: 0 },
+                    { title: 'SEO Audit', status: 'DONE', progress: 100 }
+                ],
+                plans: [
+                    { name: 'Basic', price: 0, current: false, features: ['3 Projects', '1 Staff', 'Basic AI'] },
+                    { name: 'Pro', price: 25, current: true, features: ['Unlimited Projects', '10 Staff', 'Full AI Insights'] },
+                    { name: 'Enterprise', price: 99, current: false, features: ['Custom Solutions', 'Unlimited Staff', 'Personal AI'] }
+                ],
+                init() { lucide.createIcons(); },
+                login() { this.isLoggedIn = true; setTimeout(() => lucide.createIcons(), 50); },
+                register() { this.isLoggedIn = true; setTimeout(() => lucide.createIcons(), 50); },
+                logout() { this.isLoggedIn = false; this.currentView = 'landing'; }
+            }
+        }
+    </script>
+</body>
+</html>
